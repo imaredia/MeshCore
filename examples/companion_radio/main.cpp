@@ -136,6 +136,9 @@ void halt() {
 static void loopDuringDisplayRefresh();
 #endif
 
+#ifdef PAGER_ENHANCED
+#include "PagerHardware.inc"
+#endif
 void setup() {
   Serial.begin(115200);
   board.begin();
@@ -161,7 +164,15 @@ void setup() {
   Serial.printf("Attaky: motor ready=%d\n",board.motorReady());
   Serial.println("Attaky: radio start");
 #endif
+#ifdef PAGER_ENHANCED
+  pinMode(38,INPUT_PULLUP);
+  if (!digitalRead(38)) pagerSafe(disp,"BOOT held");
+  if (!board.motorReady()) pagerSafe(disp,"Check buttons");
+  if (!radio_init()) pagerSafe(disp,"Check Pager radio");
+  pagerProbe();
+#else
   if (!radio_init()) { halt(); }
+#endif
 
 #ifdef ATTAKY_CORE
   Serial.println("Attaky: radio OK");
@@ -192,7 +203,11 @@ void setup() {
 #ifdef ATTAKY_CORE
   Serial.println("Attaky: storage");
 #endif
+#ifdef PAGER_ENHANCED
+  if (!SPIFFS.begin(false)) pagerSafe(disp,"Storage error");
+#else
   SPIFFS.begin(true);
+#endif
   store.begin();
   the_mesh.begin();
 #ifdef PAGER_ENHANCED
@@ -200,6 +215,7 @@ void setup() {
   auto soundPrefs=the_mesh.getNodePrefs();
   extern bool pagerRGB;
   pagerRGB=soundPrefs->pager_rgb;
+  if (soundPrefs->pager_raise) pagerMotion(true);
   if (!soundPrefs->pager_sound_initialized) {
     soundPrefs->buzzer_quiet=1;
     soundPrefs->pager_sound_initialized=1;

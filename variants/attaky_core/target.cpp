@@ -53,7 +53,17 @@ bool radio_init() {
 
   pinMode(39, OUTPUT);
   digitalWrite(39, HIGH); // deselect microSD on shared radio bus
+#ifdef PAGER_ENHANCED
+  // Attaky Mesh Series crystal-first probe. No transmission during detection.
+  spi.begin(P_LORA_SCLK,P_LORA_MISO,P_LORA_MOSI);
+  int st=radio.begin(LORA_FREQ,LORA_BW,LORA_SF,5,RADIOLIB_SX126X_SYNC_WORD_PRIVATE,
+                     LORA_TX_POWER,16,0.0f,false);
+  Serial.printf("Pager crystal probe=%d\n",st);
+  if (st!=RADIOLIB_ERR_SPI_CMD_FAILED && st!=RADIOLIB_ERR_SPI_CMD_INVALID) return false;
+  return radio.std_init(&spi) && radio.tcxoVoltage>0;
+#else
   return radio.std_init(&spi);
+#endif
 }
 
 mesh::LocalIdentity radio_new_identity() {

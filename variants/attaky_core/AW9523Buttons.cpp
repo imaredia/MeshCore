@@ -32,34 +32,30 @@ bool AW9523Buttons::begin() {
     return false;
   }
 
-  // 1. Software reset — clear any latched state from boot probes / noise.
-  writeReg(AW9523_REG_SOFT_RESET, 0x00);
-  delay(2);
-
-  // 2. All pins in GPIO mode (1=GPIO). 0xFF on both banks is the safe
-  //    direction; it never flips a button or CTP_RESET into LED mode.
-  writeReg(AW9523_REG_LEDMODE_P0, 0xFF);
-  writeReg(AW9523_REG_LEDMODE_P1, 0xFF);
-
-  // 3. Direction.
-  //    P0: all 8 buttons = INPUT (0xFF). Mandatory — POR drives P0_4..P0_7
-  //        OUTPUT LOW at this address, which would read as phantom presses.
-  writeReg(AW9523_REG_CONFIG_P0, 0xFF);
-  // Set the output latch before enabling the Pager motor driver on P14.
-  // P10..12 RGB off, P13 touch reset released, P14 motor idle low.
-  writeReg(AW9523_REG_OUTPUT_P1, 0x0F);
+  // Only change the pins owned by the Core and attached Pager.
+  auto update=[&](uint8_t reg,uint8_t mask,uint8_t value){
+    _wire->beginTransmission(_addr);
+    _wire->write(reg);
+    if (_wire->endTransmission() || _wire->requestFrom((int)_addr,1)!=1) return false;
+    uint8_t next=(_wire->read() & ~mask) | (value & mask);
+    _wire->beginTransmission(_addr);
+    _wire->write(reg);
+    _wire->write(next);
+    return _wire->endTransmission()==0;
+  };
+  // Park motor low before enabling outputs. P13 releases touch reset.
 #ifdef PAGER_ENHANCED
-  writeReg(AW9523_REG_CONFIG_P1, 0xE0);
-  if (readReg(AW9523_REG_CONFIG_P1)!=0xE0 || (readReg(AW9523_REG_OUTPUT_P1)&0x1F)!=0x0F) {
-    _ok=false;
-    return false;
-  }
+  const uint8_t pins=0x1f;
 #else
-  writeReg(AW9523_REG_CONFIG_P1, 0xF0);
+  const uint8_t pins=0x0f;
 #endif
-
-  _ok = true;
-  return true;
+  _ok=update(AW9523_REG_CONFIG_P0,0xff,0xff) &&
+      update(AW9523_REG_OUTPUT_P1,pins,0x0f) &&
+      update(AW9523_REG_LEDMODE_P1,pins,pins) &&
+      update(AW9523_REG_CONFIG_P1,pins,0) &&
+      (readReg(AW9523_REG_CONFIG_P1)&pins)==0 &&
+      (readReg(AW9523_REG_OUTPUT_P1)&pins)==0x0f;
+  return _ok;
 }
 
 uint8_t AW9523Buttons::readPressed() {

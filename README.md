@@ -1,6 +1,6 @@
-# Attaky Pocket Pager 6X Enhanced Edition (915 MHz)
+# Attaky Pocket Pager 6X A008 Classic (915 MHz)
 
-[Start here for hardware requirements, controls and build instructions](PAGER.md) · [Download the community release](https://github.com/imaredia/MeshCore/releases/tag/v1.19.0-Attaky-Enhanced.1)
+[Start here for hardware requirements, controls and build instructions](PAGER.md) · [Download the community release](https://github.com/imaredia/MeshCore/releases/tag/v1.19.0-A008-Classic)
 
 ---
 

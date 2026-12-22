@@ -18,7 +18,20 @@ static void pagerUSB() {
     }
     line[n]=0;
     NodePrefs* prefs=the_mesh.getNodePrefs();
-    if (!overflow && !strcmp(line,"PAGERLIGHT?")) {
+    if (!overflow && !strcmp(line,"PAGERIMU?")) {
+      int x=0,y=0,z=0;
+      bool ok=pagerImuOK && readAxes(x,y,z);
+      uint8_t reg[9]={};
+      fetchPager(0x6b,0,reg,9);
+      Serial.printf("PAGERIMU regs %02x %02x %02x %02x %02x %02x %02x\n",reg[0],reg[1],reg[2],reg[3],reg[4],reg[6],reg[8]);
+      Serial.printf("PAGERIMU ok=%d xyz=%d,%d,%d on=%d samples=%u armed=%d wakes=%u\n",
+        ok,x,y,z,display.isOn(),sampleCount,tiltState.still>=5,wakeCount);
+    } else if (!overflow && !strcmp(line,"PAGERHW?")) {
+      extern int pagerBattery(),pagerMin,pagerMax;
+      Serial.printf("PAGERHW A008 touch=off map=%d imu=%d raise=%d motor=%d battery=%d mv=%u range=%d-%d\n",
+        prefs->pager_map,pagerImuOK,motionEnabled,board.motorReady(),pagerBattery(),
+        unsigned(board.getBattMilliVolts()),pagerMin,pagerMax);
+    } else if (!overflow && !strcmp(line,"PAGERLIGHT?")) {
       extern int pagerLevel;
       Serial.printf("PAGERLIGHT %d %s\n",pagerLevel,prefs->buzzer_quiet?"muted":"on");
     } else if (!overflow && !strcmp(line,"PAGER?")) {

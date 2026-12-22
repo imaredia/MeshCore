@@ -20,7 +20,11 @@ uint8_t rgbMask=0;
 bool motor=false, retryOff=false;
 uint32_t motorStart=0;
 bool outputs(uint8_t mask, bool running) {
-  return put(GPIO_EXP,3,0x08 | (7^mask) | (running ? 0x10 : 0));
+  Wire.beginTransmission(GPIO_EXP);
+  Wire.write(3);
+  if (Wire.endTransmission() || Wire.requestFrom((int)GPIO_EXP,1)!=1) return false;
+  uint8_t keep=Wire.read() & 0xe8; // P13 touch reset and P15..17
+  return put(GPIO_EXP,3,keep | (7^(mask&7)) | (running ? 0x10 : 0));
 }
 bool rgb(uint8_t mask) {
   if (!outputs(mask,motor)) return false;
@@ -52,6 +56,7 @@ void AttakyCoreBoard::stopMotor() {
   retryOff=!outputs(rgbMask,false);
 }
 bool pagerRGB=true;
+int pagerMin=0,pagerMax=0;
 int pagerBattery() {
   int soc=readWord(0x36,4);
   if (soc<0 || soc>110*256) return -1;
@@ -70,6 +75,11 @@ void AttakyCoreBoard::serviceLights(bool connected) {
   wasConnected=connected;
   if (now-battery>=10000) {
     battery=now;
+    int mv=getBattMilliVolts();
+    if (mv>0) {
+      if (!pagerMin || mv<pagerMin) pagerMin=mv;
+      if (mv>pagerMax) pagerMax=mv;
+    }
     int soc=readWord(0x36,4); // MAX17048 state of charge, unsigned 8.8 percent
     if (soc>=0 && soc<=15*256 && !low) { low=true; alert(Low); }
     if (soc>=20*256 && soc<=110*256) low=false;

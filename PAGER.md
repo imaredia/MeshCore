@@ -1,8 +1,26 @@
-# Attaky Pocket Pager 6X • MeshCore 1.19.0 Enhanced • CairnOS and MeshCore controls
+# Pocket Pager 6X • 915 MHz • 1.19.0-A008 Classic
+
+This community build is for the LoRa-GPS 1.9 E22-900M30S. The application image requires the matching 16 MB layout with app0 active at 0x10000. Never flash this file at zero. Back up your device first. Do not use on 868 MHz hardware or a blank device.
+
+## Classic controls
+
+The native MeshCore home pages and message previews use the classic layout. Battery percentage inside the original icon comes from the MAX17048 gauge. A missing reading displays two dashes. Touch input, gestures, the custom dashboard, quick panel, local inbox, composer and vibration patterns are absent. A previously saved touch calibration remains unused.
+
+- Use Left and Right to move between MeshCore pages. L1 returns home.
+- Press BOOT briefly for information. Left or Right switches between device and battery information. Center opens the button settings. Up and Down move through all seven settings across two pages. Center toggles switches. A Wi-Fi change requires Center to confirm the restart. L1 exits.
+- Adjust brightness from Home with Up and Down, or in Settings with Left and Right. Brightness changes immediately.
+- Raise wake uses the saved preference. To change it, select Raise wake on page two. To test it, briefly press Power while unlocked, rest the pager still for one second and tilt it toward you by at least 30 degrees.
+- The vibration switch controls a single 250 ms pulse for either direct or channel texts. There are no per-message patterns.
+
+## Recovery
+
+Hold the physical BOOT button (GPIO38) during startup for the offline recovery screen. Release it to retry startup. If the screen appears because the radio, button expander or storage failed, press and release BOOT to retry. If it recurs, check the assembly with power off. No automatic storage format is attempted. This is a recovery screen, not an automatic firmware rollback. The radio probe recognizes the expected oscillator behavior and cannot determine the RF band.
+
+Radio settings, notification controls, manual brightness and the six app variables follow the previous edition. Raise wake is a local preference.
 
 Community test build for the Attaky Core ESP32-S3-WROOM-1U-N16R8 and Pager LoRa-GPS 1.9 with E22-900M30S (1.8 V TCXO, GPIO15 RXEN). Check the hardware and radio band before using. The Pocket Pager 6X comes in two bands. This build uses Attaky's 915 MHz hardware settings and US/Canada preset (910.525 MHz, SF7, BW 62.5 kHz, CR 4/5, 10 dBm driver setting). Saved preferences may override defaults. Use only with a matching antenna and permitted local settings. The device can advertise on boot.
 
-## Enhanced Edition • 915 MHz
+## Connectivity and notifications
 
 The firmware includes Bluetooth and a Wi-Fi station client. It does not create a hotspot. No network credentials are included in this package.
 
@@ -36,11 +54,11 @@ In the connected MeshCore app open Settings → Extra Tools → Command Line. Ru
 - `set vibration on` enables one 250 ms pulse per direct or channel message. Overlapping pulses are merged.
 - `test vibration` requests a single pulse if enabled.
 
-These are custom commands for this firmware. Clients with a custom variable editor can also use `vibration` with 1 for on and 0 for off. BOOT opens the device information screen with the Vibe status. L1 returns home. Changes to vibration persist across reboot.
+These are custom commands for this firmware. Clients with a custom variable editor can also use `vibration` with 1 for on and 0 for off. L1 returns home. Changes to vibration persist across reboot.
 
 ### Message sounds
 
-The first boot with sound support sets the buzzer to muted. The MeshCore app v1.51.0 or later supports Buzzer Alerts in Notification Settings. Reconnect if needed. Triple-click L1 to toggle it directly. Both use the same saved preference. A muted icon appears on the home screen. Direct and channel texts have different chimes even with the phone connected. MeshCore also uses the buzzer for some confirmation tones. Startup and shutdown tones are disabled. RGB alerts remain independent. This build uses the Pager piezo on GPIO40. The vibration motor uses AW9523 P14. No separate speaker driver is included.
+The buzzer starts muted when sound preferences are first initialized. The MeshCore app v1.51.0 or later supports Buzzer Alerts in Notification Settings. Reconnect if needed. Triple-click L1 to toggle it directly. Both use the same saved preference. A muted icon appears on the home screen. Direct and channel texts have different chimes even with the phone connected. MeshCore also uses the buzzer for some confirmation tones. Startup and shutdown tones are disabled. RGB alerts remain independent. This build uses the Pager piezo on GPIO40. The vibration motor uses AW9523 P14. No separate speaker driver is included.
 
 Companion CLI commands are `get buzzer`, `set buzzer on`, and `set buzzer off`.
 
@@ -67,28 +85,24 @@ Facing the screen, the top buttons from left to right are L1, BOOT, Power, R1.
 
 Double-tap L1 to lock. To unlock, double-tap L1 and press the front center button within three seconds. With the display asleep, tap R1 once to wake before sending. An advert follows your current MeshCore location-sharing setting. GPS reception depends on sky visibility. The TX value is the configured driver setting, not measured output power.
 
-The information screen shows firmware version, battery, Bluetooth, Wi-Fi, IP, GPS satellites, frequency, transmit setting and RGB status. The most recent fix can supply the satellite count. Brightness starts at full on reboot. Automatic dimming remains disabled. The RGB preference survives reboot. Blue indicates a Bluetooth connection, green a channel message, purple a direct text and red low charge at 15% or less. The right power LED is unchanged.
+Blue indicates a Bluetooth connection, green a channel message, purple a direct text and red low charge at 15% or less. The right power LED is unchanged.
 
-## Build from source
+## Rebuild
 
-Use PlatformIO Core 6.2.0 with the following commands.
+Use Git and PlatformIO Core 6.2.0 to build the tagged source.
 
 ```sh
-git clone --branch v1.19.0-Attaky-Enhanced.1 --depth 1 https://github.com/imaredia/MeshCore.git
+git clone --depth 1 --branch v1.19.0-A008-Classic https://github.com/imaredia/MeshCore.git
 cd MeshCore
 pio run -e attaky_core_companion_ble
 ```
 
-The application image is `.pio/build/attaky_core_companion_ble/firmware.bin`. The release also includes a standalone patch for upstream companion-v1.19.0. The published branch already contains those changes.
+The tag already contains the Pager changes. The separate attaky.patch asset is for a clean upstream companion-v1.19.0 checkout only.
 
 Upstream commit a2921870ce519bc05db29e1a8aa6d717ba19624c. Board files and button/display changes come from https://github.com/Attaky-Module/MeshCore at f725db38a5cbab1aec66cdd4ae137b1daddd0cad. The patch adapts the display SPI conditions, companion UI paths, UI task initialization and GPS driver setup. The companion_ble target includes both Bluetooth and Wi-Fi in this edition.
 
 
-## Installation limits
-
-The release binary is an **application-only update** for an existing compatible 16 MB installation with app0 active at `0x10000`. Never write it at zero. Verify the active slot, partition layout and hardware before flashing. Back up your device first. Do not use this file for a blank device or an 868 MHz board. No bootloader or partition table is included.
-
-Tested on one 915 MHz pager. All six controls were exercised over the TCP companion protocol. Full coverage in both iPhone apps and compatibility with other hardware revisions remain unverified.
+PlatformIO writes the application to `.pio/build/attaky_core_companion_ble/firmware.bin`. The downloadable image contains only this application. The bootloader, partition table and device preferences are excluded.
 
 ### Display update
 

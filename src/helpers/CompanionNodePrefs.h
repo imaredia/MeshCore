@@ -37,6 +37,7 @@ public:
   uint8_t buzzer_quiet = 1;
   uint8_t pager_sound_initialized = 0;
   uint8_t pager_rgb = 1;
+  uint8_t pager_raise = 0, pager_map = 0;
 #else
   uint8_t  buzzer_quiet = 0;
 #endif
@@ -240,6 +241,8 @@ private:
 #ifdef PAGER_ENHANCED
       def("pager_init", _parent->pager_sound_initialized);
       def("pager_rgb", _parent->pager_rgb);
+      def("pager_raise", _parent->pager_raise);
+      def("pager_map", _parent->pager_map);
 #endif
       def("vibe_q", _parent->vibe_quiet);
       def("auto_add", _parent->autoadd_config);    // bitmask for auto-add contacts config

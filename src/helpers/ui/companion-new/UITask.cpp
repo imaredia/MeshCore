@@ -187,9 +187,24 @@ class HomeScreen : public UIScreen {
     // battery "cap"
     display.fillRect(iconX + iconWidth, iconY + (iconHeight / 4), 3, iconHeight / 2);
 
+#ifdef PAGER_ENHANCED
+    // Keep the standard title bar footprint. The gauge reports actual state of charge.
+    extern int pagerBattery();
+    int soc=pagerBattery();
+    char percent[8]="--";
+    if (soc>=0 && soc<=100) {
+      batteryPercentage=soc;
+      snprintf(percent,sizeof(percent),"%d%%",soc);
+    }
+    display.setTextSize(1);
+    display.drawTextCentered(iconX+iconWidth/2,iconY+2,percent);
+    static bool reported=false;
+    if (!reported) { Serial.printf("Classic battery %s\n",percent); reported=true; }
+#else
     // fill the battery based on the percentage
     int fillWidth = (batteryPercentage * (iconWidth - 4)) / 100;
     display.fillRect(iconX + 2, iconY + 2, fillWidth, iconHeight - 4);
+#endif
 
     // while charging, show a bolt (or a plug once full) just left of the battery,
     // keeping the fill bar itself clean and uninterrupted
@@ -319,6 +334,13 @@ public:
     char filtered_name[sizeof(_node_prefs->node_name)];
     display.translateUTF8ToBlocks(filtered_name, _node_prefs->node_name, sizeof(filtered_name));
     display.setCursor(0, 2);
+#ifdef PAGER_ENHANCED
+    // Reserve room for the native charging, mute and lock icons.
+    int available=display.width()-30-(board.isExternalPowered()?9:0)
+                 -(_task->isBuzzerQuiet()?9:0)-(_task->isLocked()?9:0);
+    for (int n=strlen(filtered_name); n>0 && display.getTextWidth(filtered_name)>available; --n)
+      filtered_name[n-1]=0;
+#endif
     display.print(filtered_name);
 
     // battery voltage
@@ -1055,7 +1077,7 @@ void UITask::userLedHandler() {
 
 void UITask::setCurrScreen(UIScreen* c) {
 #ifdef PAGER_ENHANCED
-  if (c==msg_preview) infoVisible=false;
+  if (c==msg_preview) panel=NORMAL;
 #endif
   curr = c;
   _next_refresh = 100;
@@ -1251,7 +1273,7 @@ void UITask::loop() {
     if (millis() >= _next_refresh && curr) {
       _display->startFrame();
 #ifdef PAGER_ENHANCED
-      int delay_millis = infoVisible ? pagerInfo() : curr->render(*_display);
+      int delay_millis = panel!=NORMAL ? pagerInfo() : curr->render(*_display);
 #else
       int delay_millis = curr->render(*_display);
 #endif

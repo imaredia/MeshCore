@@ -6,7 +6,7 @@
 // AW9523B @0x59 on the Attaky Core shared I2C bus (SDA=IO2, SCL=IO1).
 // Bank P0 (P0_0..P0_7) carries the 8 face buttons (active-low, external
 // pull-ups). Bank P1 carries the RGB LED (P1_0..P1_2), the touch-controller
-// reset (P1_3 = CTP_RESET) and passthrough lines (P1_4..P1_7).
+// reset (P1_3 = CTP_RESET) and Pager motor (P1_4).
 //
 // This driver reads the P0 buttons. It puts the LED pins in their idle
 // (off) state and releases CTP_RESET, but does not otherwise drive bank P1.

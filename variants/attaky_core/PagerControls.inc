@@ -53,6 +53,11 @@ static const char* pagerSet(MyMesh& mesh,NodePrefs& prefs,const char* name,const
   mesh.savePrefs();
   return nullptr;
 }
+extern MyMesh the_mesh;
+const char* pagerLocal(int index,int value) {
+  return pagerSet(the_mesh,*the_mesh.getNodePrefs(),pagerKeys[index],value?"on":"off");
+}
+int pagerRead(int index) { return pagerValue(*the_mesh.getNodePrefs(),pagerKeys[index]); }
 static bool pagerCommand(MyMesh& mesh,NodePrefs& prefs,const char* command,char* reply) {
   String line(command);
   line.trim();
