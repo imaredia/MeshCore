@@ -1,4 +1,4 @@
-# Pocket Pager 6X • 915 MHz • 1.19.0-A008 Classic
+# Pocket Pager 6X • 915 MHz • 1.19.0-A010 Classic
 
 This community build is for the LoRa-GPS 1.9 E22-900M30S. The application image requires the matching 16 MB layout with app0 active at 0x10000. Never flash this file at zero. Back up your device first. Do not use on 868 MHz hardware or a blank device.
 
@@ -9,7 +9,7 @@ The native MeshCore home pages and message previews use the classic layout. Batt
 - Use Left and Right to move between MeshCore pages. L1 returns home.
 - Press BOOT briefly for information. Left or Right switches between device and battery information. Center opens the button settings. Up and Down move through all seven settings across two pages. Center toggles switches. A Wi-Fi change requires Center to confirm the restart. L1 exits.
 - Adjust brightness from Home with Up and Down, or in Settings with Left and Right. Brightness changes immediately.
-- Raise wake uses the saved preference. To change it, select Raise wake on page two. To test it, briefly press Power while unlocked, rest the pager still for one second and tilt it toward you by at least 30 degrees.
+- Raise wake uses the saved preference. To change it, select Raise wake on page two. To test it, briefly press Power while unlocked, leave it face up and still on a flat surface for two seconds, then lift and tilt it toward yourself to a comfortable viewing angle (roughly 50–120 degrees from flat) within two seconds. Hold it steady there for half a second. A new wake requires another flat rest. The detector uses changes in angle and cannot distinguish lifting from tilting in place.
 - The vibration switch controls a single 250 ms pulse for either direct or channel texts. There are no per-message patterns.
 
 ## Recovery
@@ -62,7 +62,11 @@ The buzzer starts muted when sound preferences are first initialized. The MeshCo
 
 Companion CLI commands are `get buzzer`, `set buzzer on`, and `set buzzer off`.
 
-### Connect at home
+### Wi-Fi from the MeshCore app
+
+Connect via Bluetooth and open WiFi Settings. Use a trusted 2.4 GHz network. A restart of the pager may follow a change. After the pager restarts, allow it time to reconnect, then press BOOT to check the IP address. The app can remain connected over Bluetooth while the pager uses Wi-Fi. The local CLI commands `get wifi.status` and `get wifi.ip` also show the link and address.
+
+### USB setup on macOS
 
 1. Plug a USB data cable into the Core above the screen. Close serial monitors. On a Mac with Python 3, open Setup-Pager-WiFi.command in Terminal. If necessary run `python3 Setup-Pager-WiFi.command` in the extracted directory.
 2. Enter the exact name of a trusted 2.4 GHz network and its passphrase (8–63 bytes). Input is hidden for the password. The pager stores these details in its preferences and restarts. Keep future flash backups private.
@@ -92,7 +96,7 @@ Blue indicates a Bluetooth connection, green a channel message, purple a direct 
 Use Git and PlatformIO Core 6.2.0 to build the tagged source.
 
 ```sh
-git clone --depth 1 --branch v1.19.0-A008-Classic https://github.com/imaredia/MeshCore.git
+git clone --depth 1 --branch v1.19.0-A010-Classic https://github.com/imaredia/MeshCore.git
 cd MeshCore
 pio run -e attaky_core_companion_ble
 ```

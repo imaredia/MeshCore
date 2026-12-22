@@ -34,7 +34,7 @@ static void pagerProbe() {
   uint8_t id=0;
   if (millis()<400) delay(400-millis());
   pagerImuOK=fetchPager(0x6b,0,&id,1) && id==5;
-  Serial.printf("Pager 1.19.0-A008 Classic radio=TCXO touch=off imu=%d\n",pagerImuOK);
+  Serial.printf("Pager 1.19.0-A010 Classic radio=TCXO touch=off imu=%d\n",pagerImuOK);
 }
 bool pagerMotion(bool on) {
   if (!pagerImuOK) return false;

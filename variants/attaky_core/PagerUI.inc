@@ -119,7 +119,7 @@ int UITask::pagerInfo() {
   d.setColor(UIColor::title_bkg);
   d.fillRect(0,0,128,8);
   d.setColor(UIColor::title_txt);
-  const char* titles[]={"","PAGER  1.19.0-A008","BATTERY + SYSTEM","SETTINGS    L1 EXIT","WIFI CHANGE"};
+  const char* titles[]={"","PAGER  1.19.0-A010","BATTERY + SYSTEM","SETTINGS    L1 EXIT","WIFI CHANGE"};
   d.drawTextCentered(64,1,titles[panel]);
   char buf[40];
   auto row=[&](int y,const char* label,const char* value){

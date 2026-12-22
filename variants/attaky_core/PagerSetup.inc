@@ -25,10 +25,10 @@ static void pagerUSB() {
       fetchPager(0x6b,0,reg,9);
       Serial.printf("PAGERIMU regs %02x %02x %02x %02x %02x %02x %02x\n",reg[0],reg[1],reg[2],reg[3],reg[4],reg[6],reg[8]);
       Serial.printf("PAGERIMU ok=%d xyz=%d,%d,%d on=%d samples=%u armed=%d wakes=%u\n",
-        ok,x,y,z,display.isOn(),sampleCount,tiltState.still>=5,wakeCount);
+        ok,x,y,z,display.isOn(),sampleCount,tiltState.still>=17,wakeCount);
     } else if (!overflow && !strcmp(line,"PAGERHW?")) {
       extern int pagerBattery(),pagerMin,pagerMax;
-      Serial.printf("PAGERHW A008 touch=off map=%d imu=%d raise=%d motor=%d battery=%d mv=%u range=%d-%d\n",
+      Serial.printf("PAGERHW A010 touch=off map=%d imu=%d raise=%d motor=%d battery=%d mv=%u range=%d-%d\n",
         prefs->pager_map,pagerImuOK,motionEnabled,board.motorReady(),pagerBattery(),
         unsigned(board.getBattMilliVolts()),pagerMin,pagerMax);
     } else if (!overflow && !strcmp(line,"PAGERLIGHT?")) {
