@@ -5,7 +5,11 @@
 AttakyCoreBoard board;
 
 #if defined(P_LORA_SCLK)
+#ifdef ATTAKY_PAGER_6X_915
+static SPIClass spi(FSPI);
+#else
 static SPIClass spi;
+#endif
 RADIO_CLASS radio = new Module(P_LORA_NSS, P_LORA_DIO_1, P_LORA_RESET, P_LORA_BUSY, spi);
 #else
 RADIO_CLASS radio = new Module(P_LORA_NSS, P_LORA_DIO_1, P_LORA_RESET, P_LORA_BUSY);
@@ -49,6 +53,12 @@ bool radio_init() {
   fallback_clock.begin();
   rtc_clock.begin(Wire);
 
+#ifdef ATTAKY_PAGER_6X_915
+  // Deselect the microSD card before starting the shared radio bus.
+  pinMode(39, OUTPUT);
+  digitalWrite(39, HIGH);
+  return radio.std_init(&spi);
+#else
 #ifdef SX126X_DIO3_TCXO_VOLTAGE
   float tcxo = SX126X_DIO3_TCXO_VOLTAGE; // Ra-01SH: 0 = crystal (no TCXO)
 #else
@@ -79,6 +89,7 @@ bool radio_init() {
 #endif
 
   return true; // success
+#endif
 }
 
 mesh::LocalIdentity radio_new_identity() {

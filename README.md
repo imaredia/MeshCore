@@ -197,3 +197,13 @@ There are a number of fairly major features in the pipeline, with no particular 
 - Report bugs and request features on the [GitHub Issues](https://github.com/ripplebiz/MeshCore/issues) page.
 - Find additional guides and components on [my site](https://buymeacoffee.com/ripplebiz).
 - Join [MeshCore Discord](https://meshcore.gg) to chat with the developers and get help from the community.
+
+### Pocket Pager 6X (915 MHz)
+
+For the E22-900M30S on the LoRa-GPS 1.9 board, build the BLE companion with
+`pio run -e attaky_pager_6x_915_companion_ble`. This target selects a 1.8 V
+TCXO, GPIO15 RX enable and DIO2 TX switching. It deselects the shared SD
+card and defaults to a 10 dBm radio driver setting. Actual RF output depends
+on the module. Check antenna and local radio limits before use.
+
+Keep using `attaky_core_companion_ble` for the crystal-based Ra-01SH.
