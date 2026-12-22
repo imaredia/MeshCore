@@ -157,8 +157,15 @@ void setup() {
   }
 #endif
 
+#ifdef ATTAKY_CORE
+  Serial.printf("Attaky: motor ready=%d\n",board.motorReady());
+  Serial.println("Attaky: radio start");
+#endif
   if (!radio_init()) { halt(); }
 
+#ifdef ATTAKY_CORE
+  Serial.println("Attaky: radio OK");
+#endif
   fast_rng.begin(radio_driver.getRngSeed());
 
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
@@ -182,9 +189,24 @@ void setup() {
   store.begin();
   the_mesh.begin();
 #elif defined(ESP32)
+#ifdef ATTAKY_CORE
+  Serial.println("Attaky: storage");
+#endif
   SPIFFS.begin(true);
   store.begin();
   the_mesh.begin();
+#ifdef PAGER_ENHANCED
+  // Older builds saved an unmuted preference even with no sound hardware enabled.
+  auto soundPrefs=the_mesh.getNodePrefs();
+  extern bool pagerRGB;
+  pagerRGB=soundPrefs->pager_rgb;
+  if (!soundPrefs->pager_sound_initialized) {
+    soundPrefs->buzzer_quiet=1;
+    soundPrefs->pager_sound_initialized=1;
+    the_mesh.savePrefs();
+  }
+  Serial.printf("Attaky: buzzer=%s\n",soundPrefs->buzzer_quiet?"muted":"on");
+#endif
 #else
   #error "need to define filesystem"
 #endif
@@ -216,6 +238,9 @@ void setup() {
     prefix = "";
     ble_name = the_mesh.getNodePrefs()->ble_name;
   }
+#ifdef ATTAKY_CORE
+  Serial.println("Attaky: BLE");
+#endif
   bluetooth_interface.begin((const char *) prefix, ble_name, the_mesh.getBLEPin());
   interface_manager.addInterface(InterfaceType::Bluetooth, &bluetooth_interface);
 #endif
@@ -228,10 +253,12 @@ void setup() {
     strcpy(wifi_pwd, the_mesh.getNodePrefs()->wifi_pwd);
   }
   // only start wifi if enabled and ssid is not empty
-  wifi_enabled = the_mesh.getNodePrefs()->wifi_enabled;
+  wifi_enabled = the_mesh.getNodePrefs()->wifi_enabled && wifi_ssid[0];
   if (wifi_enabled && wifi_ssid[0]) {
 #if defined(ESP32)
     board.setInhibitSleep(true);   // prevent sleep when WiFi is active
+    WiFi.persistent(false);
+    WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
 
     WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info){
@@ -315,6 +342,9 @@ void setup() {
 #endif
 
   the_mesh.startInterface(interface_manager);
+#ifdef ATTAKY_CORE
+  Serial.println("Attaky: sensors");
+#endif
   sensors.begin();
 
 #if ENV_INCLUDE_GPS == 1
@@ -322,6 +352,9 @@ void setup() {
 #endif
 
 #ifdef DISPLAY_CLASS
+#ifdef ATTAKY_CORE
+  Serial.println("Attaky: display");
+#endif
   ui_task.begin(disp, &sensors, the_mesh.getNodePrefs(), &interface_manager, &the_mesh, the_mesh.getBLEPin(), FIRMWARE_VERSION, FIRMWARE_BUILD_DATE);
   the_mesh.setListener(&ui_task);
 #ifdef EINK_REFRESH_LOOP
@@ -329,6 +362,9 @@ void setup() {
 #endif
 #endif
 
+#ifdef ATTAKY_CORE
+  Serial.println("Attaky: setup complete");
+#endif
   board.onBootComplete();
 }
 
@@ -352,10 +388,26 @@ static void loopDuringDisplayRefresh() {
 }
 #endif
 
+#ifdef PAGER_ENHANCED
+bool pagerBLE() { return bluetooth_interface.isConnected(); }
+#include "PagerSetup.inc"
+#endif
 void loop() {
+#ifdef PAGER_ENHANCED
+  pagerUSB();
+#endif
   loopCore();
 #ifdef DISPLAY_CLASS
   ui_task.loop();
+#ifdef ATTAKY_CORE
+#ifdef BLE_PIN_CODE
+  board.serviceLights(bluetooth_interface.isConnected());
+#else
+  board.serviceLights(false);
+#endif
+  static bool reported = false;
+  if (!reported && millis() > 5000) { Serial.println("Attaky: UI running"); reported = true; }
+#endif
 #endif
   rtc_clock.tick();
   board.loop();

@@ -33,7 +33,13 @@ public:
   uint32_t ble_pin = 0;
   char ble_name[32] = {0};
   uint8_t  advert_loc_policy = 0;
+#ifdef PAGER_ENHANCED
+  uint8_t buzzer_quiet = 1;
+  uint8_t pager_sound_initialized = 0;
+  uint8_t pager_rgb = 1;
+#else
   uint8_t  buzzer_quiet = 0;
+#endif
   uint8_t  vibe_quiet = 0;
   uint8_t  gps_enabled = 0;      // GPS enabled flag (0=disabled, 1=enabled)
   uint32_t gps_interval = 0;     // GPS read interval in seconds
@@ -61,7 +67,11 @@ public:
   #endif
   char wifi_ssid[33] = {0};   // if empty, the compile-time WIFI_SSID is used
   char wifi_pwd[64] = {0};
-  uint8_t wifi_enabled = 1; // enabled by default to allow wifi only builds to work. wifi won't be started if ssid is empty
+#ifdef PAGER_ENHANCED
+  uint8_t wifi_enabled = 0;
+#else
+  uint8_t wifi_enabled = 1;
+#endif // enabled by default to allow wifi only builds to work. wifi won't be started if ssid is empty
   // use ssid from prefs, or fallback to ssid from build flags
   const char* getWifiSSID() const { return wifi_ssid[0] ? wifi_ssid : WIFI_SSID; }
 #endif
@@ -227,6 +237,10 @@ private:
       def("pin", _parent->ble_pin);
       def("ble_name", _parent->ble_name, sizeof(_parent->ble_name));
       def("buzz_q", _parent->buzzer_quiet);
+#ifdef PAGER_ENHANCED
+      def("pager_init", _parent->pager_sound_initialized);
+      def("pager_rgb", _parent->pager_rgb);
+#endif
       def("vibe_q", _parent->vibe_quiet);
       def("auto_add", _parent->autoadd_config);    // bitmask for auto-add contacts config
       def("man_add", _parent->manual_add_contacts);

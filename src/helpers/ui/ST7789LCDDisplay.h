@@ -8,10 +8,28 @@
 #include <helpers/RefCountedDigitalPin.h>
 
 class ST7789LCDDisplay : public DisplayDriver {
-  #if defined(LILYGO_TDECK) || defined(HELTEC_LORA_V4_TFT) || defined(HELTEC_V4_R8_TFT)
+  #if defined(LILYGO_TDECK) || defined(HELTEC_LORA_V4_TFT) || defined(HELTEC_V4_R8_TFT) || defined(ATTAKY_CORE)
     SPIClass displaySPI;
   #endif
   Adafruit_ST7789 display;
+#ifdef PAGER_ENHANCED
+  class PagerCanvas : public GFXcanvas16 {
+  public:
+    PagerCanvas() : GFXcanvas16(320,240,false) {}
+    void allocate() {
+      if (!buffer) buffer = (uint16_t*)ps_malloc(320*240*sizeof(uint16_t));
+    }
+  } frame;
+  uint16_t* previous = nullptr;
+  bool validFrame = false;
+  bool rendering = false;
+#endif
+  Adafruit_GFX& surface() {
+#ifdef PAGER_ENHANCED
+    if (rendering) return frame;
+#endif
+    return display;
+  }
   bool _isOn;
   uint16_t _color;
   RefCountedDigitalPin* _peripher_power;
@@ -25,7 +43,7 @@ public:
   {
     _isOn = false;
   }
-#elif defined(LILYGO_TDECK) || defined(HELTEC_LORA_V4_TFT) || defined(HELTEC_V4_R8_TFT)
+#elif defined(LILYGO_TDECK) || defined(HELTEC_LORA_V4_TFT) || defined(HELTEC_V4_R8_TFT) || defined(ATTAKY_CORE)
   ST7789LCDDisplay(RefCountedDigitalPin* peripher_power=NULL) : DisplayDriver(128, 64),
       displaySPI(HSPI),
       display(&displaySPI, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST),

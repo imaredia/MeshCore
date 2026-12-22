@@ -85,6 +85,10 @@ class UITask : public AbstractUITask {
   UIScreen* msg_preview;
   UIScreen* curr;
 
+#ifdef PAGER_ENHANCED
+  void pagerButtons(int menu, char& key);
+  int pagerInfo();
+#endif
   void userLedHandler();
 
   // Button action handlers

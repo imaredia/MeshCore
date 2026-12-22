@@ -150,6 +150,15 @@
 #define AUTO_ADD_ROOM_SERVER      (1 << 3)  // 0x08 - auto-add Room Server (ADV_TYPE_ROOM)
 #define AUTO_ADD_SENSOR           (1 << 4)  // 0x10 - auto-add Sensor (ADV_TYPE_SENSOR)
 
+#ifdef PAGER_ENHANCED
+static int pagerSwitchValue(const char* value) {
+  if (!strcasecmp(value,"off") || !strcmp(value,"0")) return 0;
+  if (!strcasecmp(value,"on") || !strcmp(value,"1")) return 1;
+  return -1;
+}
+#include "PagerControls.inc"
+#endif
+
 void MyMesh::writeOKFrame() {
   uint8_t buf[1];
   buf[0] = RESP_CODE_OK;
@@ -1844,6 +1853,10 @@ void MyMesh::handleCmdFrame(size_t len) {
   } else if (cmd_frame[0] == CMD_GET_CUSTOM_VARS) {
     out_frame[0] = RESP_CODE_CUSTOM_VARS;
     char *dp = (char *)&out_frame[1];
+#ifdef PAGER_ENHANCED
+    pagerList(_prefs,dp,sizeof(out_frame)-1);
+    dp+=strlen(dp);
+#else
     for (int i = 0; i < sensors.getNumSettings() && dp - (char *)&out_frame[1] < 140; i++) {
       if (i > 0) {
         *dp++ = ',';
@@ -1854,6 +1867,7 @@ void MyMesh::handleCmdFrame(size_t len) {
       strcpy(dp, sensors.getSettingValue(i));
       dp = strchr(dp, 0);
     }
+#endif
     _serial->writeFrame(out_frame, dp - (char *)out_frame);
   } else if (cmd_frame[0] == CMD_SET_CUSTOM_VAR && len >= 4) {
     cmd_frame[len] = 0;
@@ -1861,6 +1875,13 @@ void MyMesh::handleCmdFrame(size_t len) {
     char *np = strchr(sp, ':'); // look for separator char
     if (np) {
       *np++ = 0; // modify 'cmd_frame', replace ':' with null
+#ifdef PAGER_ENHANCED
+      if (pagerValue(_prefs,sp)>=0) {
+        if (pagerSet(*this,_prefs,sp,np)) writeErrFrame(ERR_CODE_ILLEGAL_ARG);
+        else writeOKFrame();
+        return;
+      }
+#endif
       bool success = sensors.setSettingValue(sp, np);
       if (success) {
         #if ENV_INCLUDE_GPS == 1
@@ -2077,6 +2098,9 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
     command += 3;
   }
 
+#ifdef PAGER_ENHANCED
+  if (pagerCommand(*this,_prefs,command,reply)) return true;
+#endif
   if (_prefs.getRadioPrefs()->handleCommand(command, sender_timestamp, reply)) {  // is radio CLI command?
     if (_prefs.getRadioPrefs()->isDirty()) { savePrefs(); }
     return true;
@@ -2180,7 +2204,11 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
     return true;
   }
   if (strcmp(command, "get wifi.pwd") == 0) {
+#ifdef PAGER_ENHANCED
+    strcpy(reply, "> password hidden");
+#else
     sprintf(reply, "> %s", _prefs.wifi_pwd);
+#endif
     return true;
   }
   if (strcmp(command, "set wifi.clear") == 0) {
@@ -2592,6 +2620,9 @@ void MyMesh::checkSerialInterface() {
 }
 
 void MyMesh::loop() {
+#ifdef PAGER_ENHANCED
+  if (wifiRestartAt && int32_t(millis()-wifiRestartAt)>=0) ESP.restart();
+#endif
   BaseChatMesh::loop();
 
   if (_cli_rescue) {

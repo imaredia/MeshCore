@@ -252,6 +252,7 @@ class HomeScreen : public UIScreen {
   }
 
 public:
+  void firstPage() { _page=HomePage::FIRST; _shutdown_init=false; }
   HomeScreen(UITask* task, mesh::RTCClock* rtc, SensorManager* sensors, NodePrefs* node_prefs)
      : _task(task), _rtc(rtc), _sensors(sensors), _node_prefs(node_prefs), _page(0),
        _shutdown_init(false), sensors_lpp(200)
@@ -375,7 +376,8 @@ public:
         display.setTextSize(1);
         display.drawTextCentered(display.width() / 2, 29, time_str);
         IPAddress ip = WiFi.localIP();
-        snprintf(tmp, sizeof(tmp), "IP: %d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+        if (WiFi.status()==WL_CONNECTED) snprintf(tmp, sizeof(tmp), "IP: %d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+          else strcpy(tmp, "BOOT: Device info");
         display.drawTextCentered(display.width() / 2, 40, tmp);
         #else
         display.setTextSize(2);
@@ -413,7 +415,8 @@ public:
         }
         #ifdef ENABLE_WIFI_INTERFACE
           IPAddress ip = WiFi.localIP();
-          snprintf(tmp, sizeof(tmp), "IP: %d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+          if (WiFi.status()==WL_CONNECTED) snprintf(tmp, sizeof(tmp), "IP: %d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+          else strcpy(tmp, "BOOT: Device info");
           display.setTextSize(1);
           display.drawTextCentered(display.width() / 2, 32, tmp);
         #endif
@@ -860,6 +863,9 @@ public:
   }
 };
 
+#ifdef PAGER_ENHANCED
+#include "PagerUI.inc"
+#endif
 void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* node_prefs, MultiSerialInterface* serial,
                    BaseChatMesh* mesh, uint32_t ble_pin, const char* ver, const char* build_date)
 {
@@ -890,13 +896,18 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
 #ifdef PIN_BUZZER
   buzzer.begin();
   buzzer.quiet(_node_prefs->buzzer_quiet);
+#ifndef PAGER_ENHANCED
   buzzer.startup();
+#endif
 #endif
 
 #ifdef PIN_VIBRATION
   vibration.begin();
 #endif
 
+#ifdef PAGER_ENHANCED
+  infoKey.begin();
+#endif
   ui_started_at = millis();
   _alert_expiry = 0;
 
@@ -912,6 +923,10 @@ void UITask::showAlert(const char* text, int duration_millis) {
 }
 
 void UITask::notify(UIEventType t) {
+#ifdef PAGER_ENHANCED
+  if (!_node_prefs->vibe_quiet && (t==UIEventType::contactMessage || t==UIEventType::channelMessage))
+    board.pulseMotor();
+#endif
 #if defined(PIN_BUZZER)
 switch(t){
   case UIEventType::contactMessage:
@@ -945,6 +960,9 @@ void UITask::onMessageRecv(mesh::Packet *pkt, const ContactInfo &from, uint8_t t
   if (!(txt_type == TXT_TYPE_PLAIN || txt_type == TXT_TYPE_SIGNED_PLAIN)) return;
 
   uint8_t path_count = pkt->isRouteFlood() ? pkt->getPathHashCount() : 0xFF;
+#ifdef ATTAKY_CORE
+  board.alert(AttakyCoreBoard::Direct);
+#endif
   ((MsgPreviewScreen *) msg_preview)->addPreview(path_count, from.name, text);
   setCurrScreen(msg_preview);
 
@@ -961,13 +979,17 @@ void UITask::onMessageRecv(mesh::Packet *pkt, const ContactInfo &from, uint8_t t
     }
   }
 
-  if (!hasConnection()) {
+#ifndef PAGER_ENHANCED
+  if (!hasConnection())
+#endif
     notify(UIEventType::contactMessage);
-  }
 }
 
 void UITask::onChannelMessageRecv(mesh::Packet *pkt, ChannelDetails& channel_details, const char* text) {
   uint8_t path_count = pkt->isRouteFlood() ? pkt->getPathHashCount() : 0xFF;
+#ifdef ATTAKY_CORE
+  board.alert(AttakyCoreBoard::Channel);
+#endif
   ((MsgPreviewScreen *) msg_preview)->addPreview(path_count, channel_details.name, text);
   setCurrScreen(msg_preview);
 
@@ -981,9 +1003,10 @@ void UITask::onChannelMessageRecv(mesh::Packet *pkt, ChannelDetails& channel_det
     }
   }
 
-  if (!hasConnection()) {
+#ifndef PAGER_ENHANCED
+  if (!hasConnection())
+#endif
     notify(UIEventType::channelMessage);
-  }
 }
 
 void UITask::onQueueSizeChanged(int msgcount) {
@@ -1031,6 +1054,9 @@ void UITask::userLedHandler() {
 }
 
 void UITask::setCurrScreen(UIScreen* c) {
+#ifdef PAGER_ENHANCED
+  if (c==msg_preview) infoVisible=false;
+#endif
   curr = c;
   _next_refresh = 100;
 }
@@ -1040,7 +1066,7 @@ void UITask::setCurrScreen(UIScreen* c) {
 */
 void UITask::shutdown(bool restart){
 
-  #ifdef PIN_BUZZER
+  #if defined(PIN_BUZZER) && !defined(PAGER_ENHANCED)
   /* note: we have a choice here -
      we can do a blocking buzzer.loop() with non-deterministic consequences
      or we can set a flag and delay the shutdown for a couple of seconds
@@ -1097,6 +1123,9 @@ void UITask::loop() {
     c = handleLongPress(KEY_RIGHT);
   }
   ev = back_btn.check();
+#ifdef PAGER_ENHANCED
+  pagerButtons(ev,c);
+#endif
   if (_locked && ev != BUTTON_EVENT_NONE
       && ev != BUTTON_EVENT_TRIPLE_CLICK) {   // buzzer toggle still works while locked
     checkDisplayOn(0);
@@ -1221,7 +1250,11 @@ void UITask::loop() {
   if (_display != NULL && _display->isOn()) {
     if (millis() >= _next_refresh && curr) {
       _display->startFrame();
+#ifdef PAGER_ENHANCED
+      int delay_millis = infoVisible ? pagerInfo() : curr->render(*_display);
+#else
       int delay_millis = curr->render(*_display);
+#endif
       if (millis() < _alert_expiry) {  // render alert popup
         _display->setTextSize(1);
         int y = _display->height() / 3;
