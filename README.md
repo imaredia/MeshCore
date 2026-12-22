@@ -1,3 +1,9 @@
+# Attaky Pocket Pager 6X Enhanced Edition (915 MHz)
+
+[Start here for hardware requirements, controls and build instructions](PAGER.md) · [Download the community release](https://github.com/imaredia/MeshCore/releases/tag/v1.19.0-Attaky-Enhanced.1)
+
+---
+
 ## About MeshCore
 
 MeshCore is a lightweight, portable C++ library that enables multi-hop packet routing for embedded projects using LoRa and other packet radios. It is designed for developers who want to create resilient, decentralized communication networks that work without the internet.
